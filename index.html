@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prompt API - Ejemplo Simple</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .container {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        padding: 40px;
+        max-width: 800px;
+        width: 100%;
+      }
+
+      h1 {
+        color: #333;
+        margin-bottom: 10px;
+        text-align: center;
+      }
+
+      .subtitle {
+        color: #666;
+        text-align: center;
+        margin-bottom: 30px;
+        font-size: 14px;
+      }
+
+      .status {
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        font-weight: 500;
+      }
+
+      .status.checking {
+        background-color: #fff3cd;
+        color: #856404;
+      }
+
+      .status.available {
+        background-color: #d4edda;
+        color: #155724;
+      }
+
+      .status.not-available {
+        background-color: #f8d7da;
+        color: #721c24;
+      }
+
+      .input-group {
+        margin-bottom: 20px;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 8px;
+        color: #333;
+        font-weight: 500;
+      }
+
+      textarea {
+        width: 100%;
+        padding: 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        font-size: 16px;
+        font-family: inherit;
+        resize: vertical;
+        transition: border-color 0.3s;
+      }
+
+      textarea:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      .button-group {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+
+      button {
+        flex: 1;
+        padding: 15px 30px;
+        font-size: 16px;
+        font-weight: 600;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+      }
+
+      .btn-secondary {
+        background: #6c757d;
+        color: white;
+      }
+
+      .btn-secondary:hover:not(:disabled) {
+        background: #5a6268;
+      }
+
+      .response-container {
+        margin-top: 20px;
+      }
+
+      .response {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 10px;
+        border-left: 4px solid #667eea;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        max-height: 400px;
+        overflow-y: auto;
+        font-size: 15px;
+        line-height: 1.6;
+      }
+
+      .loading {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #667eea;
+        font-weight: 500;
+      }
+
+      .spinner {
+        width: 20px;
+        height: 20px;
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #667eea;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .info {
+        background: #e7f3ff;
+        padding: 15px;
+        border-radius: 10px;
+        margin-top: 20px;
+        font-size: 14px;
+        color: #004085;
+      }
+
+      .info strong {
+        display: block;
+        margin-bottom: 5px;
+      }
+    </style>
+
+  </head>
+  <body>
+    <div class="container">
+      <h1>🤖 Prompt API Demo</h1>
+      <p class="subtitle">
+        Prueba la API de Gemini Nano directamente en tu navegador
+      </p>
+
+      <div id="status" class="status checking">
+        <div class="loading">
+          <div class="spinner"></div>
+          Verificando disponibilidad...
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label for="prompt">Escribe tu pregunta o instrucción:</label>
+        <textarea
+          id="prompt"
+          rows="4"
+          placeholder="Ejemplo: Escríbeme un poema corto sobre la inteligencia artificial"
+        ></textarea>
+      </div>
+
+      <div class="button-group">
+        <button id="streamBtn" class="btn-primary" disabled>Enviar</button>
+        <button id="resetBtn" class="btn-secondary" disabled>
+          Reiniciar Sesión
+        </button>
+      </div>
+
+      <div
+        id="responseContainer"
+        class="response-container"
+        style="display: none"
+      >
+        <label>Respuesta:</label>
+        <div id="response" class="response"></div>
+      </div>
+
+      <div class="info">
+        <strong>Requisitos:</strong>
+        Chrome 138+ con la flag
+        chrome://flags/#optimization-guide-on-device-model habilitada. Asegúrate
+        de tener al menos 22 GB de espacio libre y una conexión a internet sin
+        límite de datos para la primera descarga del modelo.
+      </div>
+    </div>
+
+    <script type="module">
+      import markdownIt from "https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/+esm";
+      let session = null;
+      const statusEl = document.getElementById("status");
+      const promptInput = document.getElementById("prompt");
+      const streamBtn = document.getElementById("streamBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const responseContainer = document.getElementById("responseContainer");
+      const responseEl = document.getElementById("response");
+      const md = markdownIt();
+
+      // Verificar disponibilidad al cargar
+      async function checkAvailability() {
+        try {
+          // Verificar si la API existe
+          if (typeof LanguageModel === "undefined") {
+            statusEl.className = "status not-available";
+            statusEl.textContent =
+              "❌ La Prompt API no está disponible. Asegúrate de usar Chrome 138+ y habilitar la flag chrome://flags/ sección de Prompt API";
+            return;
+          }
+
+          const availability = await LanguageModel.availability();
+
+          if (
+            !["downloadable", "available", "downloading"].includes(availability)
+          )
+            return;
+
+          await createSession();
+        } catch (error) {
+          statusEl.className = "status not-available";
+          statusEl.textContent = `❌ Error al verificar disponibilidad: ${error.message}`;
+          console.error("Error:", error);
+        }
+      }
+
+      // Crear sesión
+      async function createSession() {
+        try {
+          session = await LanguageModel.create({
+            temperature: 0.8,
+            topK: 3,
+            monitor(m) {
+              m.addEventListener("downloadprogress", (e) => {
+                console.log(`Downloaded ${e.loaded * 100}%`);
+                statusEl.className = "status available";
+                statusEl.textContent = `El modelo se está descargando... (${(
+                  e.loaded * 100
+                ).toFixed(2)}%)`;
+              });
+            },
+          });
+
+          streamBtn.disabled = false;
+          resetBtn.disabled = false;
+
+          statusEl.className = "status available";
+          statusEl.textContent = "✅ Sesión creada y lista para usar";
+        } catch (error) {
+          statusEl.className = "status not-available";
+          statusEl.textContent = `❌ Error al crear sesión: ${error.message}`;
+          console.error("Error:", error);
+        }
+      }
+
+      // Enviar prompt con streaming
+      streamBtn.addEventListener("click", async () => {
+        const prompt = promptInput.value.trim();
+        if (!prompt || !session) return;
+
+        try {
+          streamBtn.disabled = true;
+          responseContainer.style.display = "block";
+          responseEl.textContent = "";
+          var response = "";
+
+          const stream = session.promptStreaming(prompt);
+
+          for await (const chunk of stream) {
+            response += chunk;
+            var result = md.render(response);
+            responseEl.innerHTML = result;
+          }
+        } catch (error) {
+          responseEl.textContent = `Error: ${error.message}`;
+          console.error("Error:", error);
+        } finally {
+          streamBtn.disabled = false;
+        }
+      });
+
+      // Reiniciar sesión
+      resetBtn.addEventListener("click", async () => {
+        if (session) {
+          session.destroy();
+        }
+
+        responseContainer.style.display = "none";
+        responseEl.textContent = "";
+        promptInput.value = "";
+
+        statusEl.className = "status checking";
+        statusEl.innerHTML =
+          '<div class="loading"><div class="spinner"></div> Creando nueva sesión...</div>';
+
+        await createSession();
+      });
+
+      // Enviar con Enter (Ctrl/Cmd + Enter)
+      promptInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+          streamBtn.click();
+        }
+      });
+
+      // Inicializar
+      checkAvailability();
+    </script>
+  </body>
+</html>
